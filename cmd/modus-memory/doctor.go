@@ -157,7 +157,21 @@ func runDoctor(vaultDir string) {
 		findings = append(findings, finding{"WARN", fmt.Sprintf("%d potential contradictions (same subject+predicate, different values)", contradictions)})
 	}
 
-	// Check 6: Vault structure — expected directories
+	// Check 6: Legacy "now" timestamps (StoreFact bug — breaks FSRS decay)
+	nowTimestamps := 0
+	for _, doc := range docs {
+		if !strings.Contains(doc.Path, "memory/facts") {
+			continue
+		}
+		if doc.Get("created") == "now" {
+			nowTimestamps++
+		}
+	}
+	if nowTimestamps > 0 {
+		findings = append(findings, finding{"WARN", fmt.Sprintf("%d facts have created=\"now\" (run decay to auto-migrate)", nowTimestamps)})
+	}
+
+	// Check 7: Vault structure — expected directories
 	expectedDirs := []string{"memory/facts", "brain", "atlas"}
 	for _, dir := range expectedDirs {
 		full := fmt.Sprintf("%s/%s", vaultDir, dir)
@@ -166,7 +180,7 @@ func runDoctor(vaultDir string) {
 		}
 	}
 
-	// Check 7: Document distribution by directory
+	// Check 8: Document distribution by directory
 	dirCounts := make(map[string]int)
 	for _, doc := range docs {
 		parts := strings.SplitN(doc.Path, string(os.PathSeparator), 3)
