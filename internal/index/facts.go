@@ -214,9 +214,16 @@ func (f *MemFact) StalenessWarning() string {
 	if f.CreatedAt == "" {
 		return ""
 	}
-	t, err := time.Parse("2006-01-02", f.CreatedAt[:10])
-	if err != nil {
-		return ""
+	var t time.Time
+	var err error
+	if len(f.CreatedAt) >= 10 {
+		t, err = time.Parse("2006-01-02", f.CreatedAt[:10])
+	}
+	if err != nil || t.IsZero() {
+		t, err = time.Parse(time.RFC3339, f.CreatedAt)
+		if err != nil {
+			return ""
+		}
 	}
 	age := time.Since(t)
 	if age > 90*24*time.Hour {
