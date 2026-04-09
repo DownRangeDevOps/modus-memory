@@ -366,7 +366,7 @@ func (v *Vault) StoreFact(subject, predicate, value string, confidence float64, 
 		"confidence":  confidence,
 		"importance":  importance,
 		"memory_type": "semantic",
-		"created":     "now",
+		"created":     time.Now().Format(time.RFC3339),
 	}
 
 	if err := v.Write(relPath, fm, value); err != nil {
