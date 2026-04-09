@@ -88,17 +88,17 @@ func TestToolDescriptions(t *testing.T) {
 	srv := newTestServer(t)
 
 	want := map[string]string{
-		"vault_search":      "Search all notes and documents stored in the vault by keyword.",
-		"vault_read":        "Read a specific file from the vault by its path.",
-		"vault_write":       "Create or update a file in the vault with metadata and markdown content.",
-		"vault_list":        "List files in a vault folder. Optionally filter by a metadata field.",
-		"vault_status":      "Show vault statistics: total files, indexed documents, cross-references.",
-		"memory_facts":      "List stored memory facts. Optionally filter by subject.",
-		"memory_search":     "Search memory facts by keyword. Automatically strengthens recalled facts.",
-		"memory_store":      "Save a new fact to memory. Use for information worth remembering across sessions.",
-		"memory_reinforce":  "Mark a memory fact as still relevant. Increases confidence, slows fading.",
-		"memory_decay_facts": "Apply time-based confidence decay to all memory facts.",
-		"vault_connected":   "Find documents related to a topic by subject, tag, or name.",
+		"vault_search":       "Search notes, documents, and articles in the vault by keyword. Use when looking for reference material, not structured facts.",
+		"vault_read":         "Read a specific vault file by its path. Use after a search or cross-reference returns a path you want to see in full.",
+		"vault_write":        "Create or update a vault file with metadata and markdown content. Use to save documents, notes, or articles for future reference.",
+		"vault_list":         "List files in a vault folder, optionally filtered by metadata. Use to browse what exists in a specific directory (e.g. memory/facts, brain/hn).",
+		"vault_status":       "Show vault statistics: file counts, indexed documents, folder breakdown. Use when asked about memory system health or storage usage.",
+		"memory_facts":       "List structured memory facts (subject-predicate-value triples). Use to check what is known about a specific subject before answering.",
+		"memory_search":      "Search structured memory facts by keyword, ranked by relevance. Use when recalling previously stored facts about a topic. Automatically marks recalled facts as still relevant.",
+		"memory_store":       "Save a structured fact as a subject-predicate-value triple. Use when the user shares something worth remembering across sessions: preferences, project context, decisions, or corrections.",
+		"memory_reinforce":   "Mark a memory fact as still relevant, increasing its confidence score. Use after retrieving and using a fact successfully to prevent it from fading. Requires the fact's vault path.",
+		"memory_decay_facts": "Run scheduled confidence decay on all memory facts. Unreinforced facts lose confidence over time. Use only for periodic maintenance, not during normal conversation.",
+		"vault_connected":    "Find documents connected to a topic via shared subjects, tags, and entity references. Use to explore everything related to a concept across the vault.",
 	}
 
 	for _, name := range expectedTools {

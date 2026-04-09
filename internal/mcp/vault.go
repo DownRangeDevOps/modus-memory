@@ -112,11 +112,11 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 		"required": []string{"query"},
 	}
 
-	srv.AddTool("vault_search", "Search all notes and documents stored in the vault by keyword.", searchSchema, searchHandler)
+	srv.AddTool("vault_search", "Search notes, documents, and articles in the vault by keyword. Use when looking for reference material, not structured facts.", searchSchema, searchHandler)
 
 	// --- Read ---
 
-	srv.AddTool("vault_read", "Read a specific file from the vault by its path.", map[string]interface{}{
+	srv.AddTool("vault_read", "Read a specific vault file by its path. Use after a search or cross-reference returns a path you want to see in full.", map[string]interface{}{
 		"type": "object",
 		"properties": map[string]interface{}{
 			"path": map[string]interface{}{"type": "string", "description": "Relative path within vault (e.g. brain/hn/some-file.md)"},
@@ -140,7 +140,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 
 	// --- Write ---
 
-	srv.AddTool("vault_write", "Create or update a file in the vault with metadata and markdown content.", map[string]interface{}{
+	srv.AddTool("vault_write", "Create or update a vault file with metadata and markdown content. Use to save documents, notes, or articles for future reference.", map[string]interface{}{
 		"type": "object",
 		"properties": map[string]interface{}{
 			"path":        map[string]interface{}{"type": "string", "description": "Relative path within vault"},
@@ -163,7 +163,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 
 	// --- List ---
 
-	srv.AddTool("vault_list", "List files in a vault folder. Optionally filter by a metadata field.", map[string]interface{}{
+	srv.AddTool("vault_list", "List files in a vault folder, optionally filtered by metadata. Use to browse what exists in a specific directory (e.g. memory/facts, brain/hn).", map[string]interface{}{
 		"type": "object",
 		"properties": map[string]interface{}{
 			"subdir":  map[string]interface{}{"type": "string", "description": "Subdirectory to list (e.g. brain/hn, memory/facts)"},
@@ -222,7 +222,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 		return v.StatusJSON()
 	}
 
-	srv.AddTool("vault_status", "Show vault statistics: total files, indexed documents, cross-references.", map[string]interface{}{
+	srv.AddTool("vault_status", "Show vault statistics: file counts, indexed documents, folder breakdown. Use when asked about memory system health or storage usage.", map[string]interface{}{
 		"type": "object", "properties": map[string]interface{}{},
 	}, statusHandler)
 
@@ -266,7 +266,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 		},
 	}
 
-	srv.AddTool("memory_facts", "List stored memory facts. Optionally filter by subject.", memoryFactsSchema, memoryFactsHandler)
+	srv.AddTool("memory_facts", "List structured memory facts (subject-predicate-value triples). Use to check what is known about a specific subject before answering.", memoryFactsSchema, memoryFactsHandler)
 
 	// --- Memory Search ---
 
@@ -340,7 +340,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 		"required": []string{"query"},
 	}
 
-	srv.AddTool("memory_search", "Search memory facts by keyword. Automatically strengthens recalled facts.", memorySearchSchema, memorySearchHandler)
+	srv.AddTool("memory_search", "Search structured memory facts by keyword, ranked by relevance. Use when recalling previously stored facts about a topic. Automatically marks recalled facts as still relevant.", memorySearchSchema, memorySearchHandler)
 
 	// --- Memory Store ---
 
@@ -367,16 +367,16 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 	memoryStoreSchema := map[string]interface{}{
 		"type": "object",
 		"properties": map[string]interface{}{
-			"subject":    map[string]interface{}{"type": "string"},
-			"predicate":  map[string]interface{}{"type": "string"},
-			"value":      map[string]interface{}{"type": "string"},
+			"subject":    map[string]interface{}{"type": "string", "description": "Entity or topic this fact is about (e.g. 'user', 'project-alpha', 'Go 1.22')"},
+			"predicate":  map[string]interface{}{"type": "string", "description": "Relationship or attribute (e.g. 'prefers', 'uses', 'is-located-in')"},
+			"value":      map[string]interface{}{"type": "string", "description": "The fact content (e.g. 'dark mode for all editors', 'us-east-1 region')"},
 			"confidence": map[string]interface{}{"type": "number", "description": "0.0-1.0"},
 			"importance": map[string]interface{}{"type": "string", "enum": []string{"critical", "high", "medium", "low"}},
 		},
 		"required": []string{"subject", "predicate", "value"},
 	}
 
-	srv.AddTool("memory_store", "Save a new fact to memory. Use for information worth remembering across sessions.", memoryStoreSchema, memoryStoreHandler)
+	srv.AddTool("memory_store", "Save a structured fact as a subject-predicate-value triple. Use when the user shares something worth remembering across sessions: preferences, project context, decisions, or corrections.", memoryStoreSchema, memoryStoreHandler)
 
 	// --- Atlas: Entities ---
 
@@ -853,7 +853,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 
 	// --- Memory: Fact Decay ---
 
-	srv.AddTool("memory_decay_facts", "Apply time-based confidence decay to all memory facts.", map[string]interface{}{
+	srv.AddTool("memory_decay_facts", "Run scheduled confidence decay on all memory facts. Unreinforced facts lose confidence over time. Use only for periodic maintenance, not during normal conversation.", map[string]interface{}{
 		"type": "object", "properties": map[string]interface{}{},
 	}, func(args map[string]interface{}) (string, error) {
 		n, err := v.DecayFacts()
@@ -882,7 +882,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 
 	// --- Memory: Reinforce Fact ---
 
-	srv.AddTool("memory_reinforce", "Mark a memory fact as still relevant. Increases confidence, slows fading.", map[string]interface{}{
+	srv.AddTool("memory_reinforce", "Mark a memory fact as still relevant, increasing its confidence score. Use after retrieving and using a fact successfully to prevent it from fading. Requires the fact's vault path.", map[string]interface{}{
 		"type": "object",
 		"properties": map[string]interface{}{
 			"path": map[string]interface{}{"type": "string", "description": "Relative vault path to the fact (e.g. memory/facts/some-fact.md)"},
@@ -898,7 +898,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 
 	// --- Cross-Reference Query ---
 
-	srv.AddTool("vault_connected", "Find documents related to a topic by subject, tag, or name.", map[string]interface{}{
+	srv.AddTool("vault_connected", "Find documents connected to a topic via shared subjects, tags, and entity references. Use to explore everything related to a concept across the vault.", map[string]interface{}{
 		"type": "object",
 		"properties": map[string]interface{}{
 			"query": map[string]interface{}{"type": "string", "description": "Subject, entity name, or tag to find connections for"},
