@@ -115,6 +115,12 @@ func (v *Vault) DecayFacts() (int, error) {
 			doc.Set("difficulty", cfg.InitialDifficulty)
 		}
 
+		// Migrate legacy "now" timestamps written by the old StoreFact bug.
+		if doc.Get("created") == "now" {
+			doc.Set("created", now.Format(time.RFC3339))
+			_ = doc.Save()
+		}
+
 		// Calculate days since last access or creation
 		lastAccessed := doc.Get("last_accessed")
 		if lastAccessed == "" {
