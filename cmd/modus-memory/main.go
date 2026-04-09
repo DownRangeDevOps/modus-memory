@@ -19,6 +19,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/GetModus/modus-memory/internal/index"
 	mcpsrv "github.com/GetModus/modus-memory/internal/mcp"
@@ -28,9 +29,10 @@ import (
 const version = "0.3.0"
 
 func main() {
-	// Parse flags
+	// Parse flags: extract --vault and collect remaining args as the command.
 	vaultDir := ""
 	args := os.Args[1:]
+	var command []string
 
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
@@ -39,8 +41,19 @@ func main() {
 				vaultDir = args[i+1]
 				i++
 			}
+		default:
+			command = append(command, args[i])
+		}
+	}
+
+	// Dispatch command (or start MCP server if none given).
+	if len(command) > 0 {
+		switch command[0] {
 		case "version", "--version":
 			fmt.Printf("modus-memory %s\n", version)
+			os.Exit(0)
+		case "help", "--help", "-h":
+			printUsage()
 			os.Exit(0)
 		case "health":
 			vd := resolveVaultDir(vaultDir)
@@ -52,8 +65,37 @@ func main() {
 			os.Exit(0)
 		case "import":
 			vd := resolveVaultDir(vaultDir)
-			runImport(vd, args[i+1:])
+			runImport(vd, command[1:])
 			os.Exit(0)
+		case "status":
+			vd := resolveVaultDir(vaultDir)
+			runStatus(vd)
+			os.Exit(0)
+		case "list":
+			vd := resolveVaultDir(vaultDir)
+			subject := ""
+			if len(command) > 1 {
+				subject = command[1]
+			}
+			runList(vd, subject)
+			os.Exit(0)
+		case "search":
+			if len(command) < 2 {
+				fmt.Fprintln(os.Stderr, "Usage: modus-memory search <query>")
+				os.Exit(1)
+			}
+			vd := resolveVaultDir(vaultDir)
+			query := strings.Join(command[1:], " ")
+			runSearch(vd, query)
+			os.Exit(0)
+		default:
+			if strings.HasPrefix(command[0], "-") {
+				fmt.Fprintf(os.Stderr, "unknown flag: %s\n", command[0])
+			} else {
+				fmt.Fprintf(os.Stderr, "unknown command: %s\n", command[0])
+			}
+			fmt.Fprintln(os.Stderr, "Run 'modus-memory --help' for usage.")
+			os.Exit(1)
 		}
 	}
 
@@ -103,6 +145,98 @@ func resolveVaultDir(flagDir string) string {
 	}
 	home, _ := os.UserHomeDir()
 	return filepath.Join(home, "modus", "vault")
+}
+
+// printUsage writes CLI usage information to stdout.
+func printUsage() {
+	fmt.Printf(`modus-memory %s — personal memory over MCP
+
+Usage:
+  modus-memory [flags]              Start MCP server on stdio
+  modus-memory <command> [args]     Run a CLI command
+
+Commands:
+  status          Show vault statistics (JSON)
+  list [subject]  List memory facts, optionally filtered by subject
+  search <query>  Full-text search over memory facts
+  health          Show vault health summary
+  doctor          Diagnose vault problems
+  import <fmt>    Import from external format (khoj)
+  version         Print version
+
+Flags:
+  --vault, -v <dir>   Vault directory (default: ~/modus/vault or $MODUS_VAULT_DIR)
+  --help, -h          Show this help
+`, version)
+}
+
+// runStatus prints vault statistics as JSON.
+func runStatus(vaultDir string) {
+	idx, err := index.Build(vaultDir, "")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "index build failed: %v\n", err)
+		os.Exit(1)
+	}
+	v := vault.New(vaultDir, idx)
+	json, err := v.StatusJSON()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "status failed: %v\n", err)
+		os.Exit(1)
+	}
+	fmt.Println(json)
+}
+
+// runList prints memory facts, optionally filtered by subject.
+func runList(vaultDir string, subject string) {
+	idx, err := index.Build(vaultDir, "")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "index build failed: %v\n", err)
+		os.Exit(1)
+	}
+	v := vault.New(vaultDir, idx)
+	docs, err := v.ListFacts(subject, 50)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "list failed: %v\n", err)
+		os.Exit(1)
+	}
+	if subject != "" {
+		fmt.Printf("%d facts for subject %q:\n", len(docs), subject)
+	} else {
+		fmt.Printf("%d facts:\n", len(docs))
+	}
+	for _, doc := range docs {
+		subj := doc.Get("subject")
+		pred := doc.Get("predicate")
+		conf := doc.Get("confidence")
+		body := strings.TrimSpace(doc.Body)
+		if len(body) > 80 {
+			body = body[:77] + "..."
+		}
+		fmt.Printf("  [%s] %s — %s: %s\n", conf, subj, pred, body)
+	}
+}
+
+// runSearch performs full-text search over memory facts.
+func runSearch(vaultDir string, query string) {
+	idx, err := index.Build(vaultDir, "")
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "index build failed: %v\n", err)
+		os.Exit(1)
+	}
+	v := vault.New(vaultDir, idx)
+	results, err := v.SearchFacts(query, 20)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "search failed: %v\n", err)
+		os.Exit(1)
+	}
+	if len(results) == 0 {
+		fmt.Printf("No results for %q\n", query)
+		return
+	}
+	fmt.Printf("%d results for %q:\n", len(results), query)
+	for _, r := range results {
+		fmt.Println(r)
+	}
 }
 
 // runImport dispatches to the appropriate import converter.
