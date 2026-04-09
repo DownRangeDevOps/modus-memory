@@ -227,10 +227,10 @@ func (f *MemFact) StalenessWarning() string {
 	}
 	age := time.Since(t)
 	if age > 90*24*time.Hour {
-		return "⚠ >90d old"
+		return "(stale, >90 days old)"
 	}
 	if age > 30*24*time.Hour {
-		return "⚠ >30d old"
+		return "(aging, >30 days old)"
 	}
 	return ""
 }

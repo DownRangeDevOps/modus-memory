@@ -40,6 +40,9 @@ var jargonWords = []string{
 	"ship clock",
 	"blueprint",
 	"evolution proposal",
+	"stability",
+	"difficulty",
+	"conf=",
 }
 
 func newTestServer(t *testing.T) *Server {

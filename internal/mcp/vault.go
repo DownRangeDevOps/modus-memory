@@ -317,11 +317,10 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 		}
 
 		var sb strings.Builder
-		sb.WriteString(fmt.Sprintf("%d results (bm25+librarian, %d queries):\n\n",
-			len(merged), len(queries)))
+		sb.WriteString(fmt.Sprintf("%d results:\n\n", len(merged)))
 		for _, f := range merged {
 			tier := f.Tier()
-			line := fmt.Sprintf("- **%s** %s → %s (conf=%.2f, %s)",
+			line := fmt.Sprintf("- **%s** %s → %s (confidence=%.2f, %s)",
 				f.Subject, f.Predicate, truncateStr(f.Value, 120), f.Confidence, tier)
 			if warn := f.StalenessWarning(); warn != "" {
 				line += " " + warn
@@ -893,7 +892,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 		if err := v.ReinforceFact(path); err != nil {
 			return "", err
 		}
-		return fmt.Sprintf("Reinforced %s — stability increased, difficulty decreased.", path), nil
+		return fmt.Sprintf("Reinforced %s — confidence increased.", path), nil
 	})
 
 	// --- Cross-Reference Query ---
