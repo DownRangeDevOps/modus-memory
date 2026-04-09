@@ -112,11 +112,11 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 		"required": []string{"query"},
 	}
 
-	srv.AddTool("vault_search", "Search the vault — brain, memory, atlas, missions.", searchSchema, searchHandler)
+	srv.AddTool("vault_search", "Search all notes and documents stored in the vault by keyword.", searchSchema, searchHandler)
 
 	// --- Read ---
 
-	srv.AddTool("vault_read", "Read a vault file by relative path.", map[string]interface{}{
+	srv.AddTool("vault_read", "Read a specific file from the vault by its path.", map[string]interface{}{
 		"type": "object",
 		"properties": map[string]interface{}{
 			"path": map[string]interface{}{"type": "string", "description": "Relative path within vault (e.g. brain/hn/some-file.md)"},
@@ -140,7 +140,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 
 	// --- Write ---
 
-	srv.AddTool("vault_write", "Write a vault file (frontmatter + body).", map[string]interface{}{
+	srv.AddTool("vault_write", "Create or update a file in the vault with metadata and markdown content.", map[string]interface{}{
 		"type": "object",
 		"properties": map[string]interface{}{
 			"path":        map[string]interface{}{"type": "string", "description": "Relative path within vault"},
@@ -163,7 +163,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 
 	// --- List ---
 
-	srv.AddTool("vault_list", "List vault files in a subdirectory, optionally filtered.", map[string]interface{}{
+	srv.AddTool("vault_list", "List files in a vault folder. Optionally filter by a metadata field.", map[string]interface{}{
 		"type": "object",
 		"properties": map[string]interface{}{
 			"subdir":  map[string]interface{}{"type": "string", "description": "Subdirectory to list (e.g. brain/hn, memory/facts)"},
@@ -222,7 +222,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 		return v.StatusJSON()
 	}
 
-	srv.AddTool("vault_status", "Vault statistics — file counts, index size, cross-ref stats.", map[string]interface{}{
+	srv.AddTool("vault_status", "Show vault statistics: total files, indexed documents, cross-references.", map[string]interface{}{
 		"type": "object", "properties": map[string]interface{}{},
 	}, statusHandler)
 
@@ -266,7 +266,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 		},
 	}
 
-	srv.AddTool("memory_facts", "List episodic memory facts. Optionally filter by subject.", memoryFactsSchema, memoryFactsHandler)
+	srv.AddTool("memory_facts", "List stored memory facts. Optionally filter by subject.", memoryFactsSchema, memoryFactsHandler)
 
 	// --- Memory Search ---
 
@@ -340,7 +340,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 		"required": []string{"query"},
 	}
 
-	srv.AddTool("memory_search", "Search episodic memory facts with librarian expansion and FSRS reinforcement.", memorySearchSchema, memorySearchHandler)
+	srv.AddTool("memory_search", "Search memory facts by keyword. Automatically strengthens recalled facts.", memorySearchSchema, memorySearchHandler)
 
 	// --- Memory Store ---
 
@@ -376,7 +376,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 		"required": []string{"subject", "predicate", "value"},
 	}
 
-	srv.AddTool("memory_store", "Store a new episodic memory fact.", memoryStoreSchema, memoryStoreHandler)
+	srv.AddTool("memory_store", "Save a new fact to memory. Use for information worth remembering across sessions.", memoryStoreSchema, memoryStoreHandler)
 
 	// --- Atlas: Entities ---
 
@@ -853,7 +853,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 
 	// --- Memory: Fact Decay ---
 
-	srv.AddTool("memory_decay_facts", "Run memory fact confidence decay sweep.", map[string]interface{}{
+	srv.AddTool("memory_decay_facts", "Apply time-based confidence decay to all memory facts.", map[string]interface{}{
 		"type": "object", "properties": map[string]interface{}{},
 	}, func(args map[string]interface{}) (string, error) {
 		n, err := v.DecayFacts()
@@ -882,7 +882,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 
 	// --- Memory: Reinforce Fact ---
 
-	srv.AddTool("memory_reinforce", "Reinforce a memory fact after successful recall (FSRS stability growth).", map[string]interface{}{
+	srv.AddTool("memory_reinforce", "Mark a memory fact as still relevant. Increases confidence, slows fading.", map[string]interface{}{
 		"type": "object",
 		"properties": map[string]interface{}{
 			"path": map[string]interface{}{"type": "string", "description": "Relative vault path to the fact (e.g. memory/facts/some-fact.md)"},
@@ -898,7 +898,7 @@ func RegisterVaultTools(srv *Server, v *vault.Vault) {
 
 	// --- Cross-Reference Query ---
 
-	srv.AddTool("vault_connected", "Find all documents connected to a subject, entity, or tag. Returns facts, beliefs, entities, articles, learnings, and missions that share references.", map[string]interface{}{
+	srv.AddTool("vault_connected", "Find documents related to a topic by subject, tag, or name.", map[string]interface{}{
 		"type": "object",
 		"properties": map[string]interface{}{
 			"query": map[string]interface{}{"type": "string", "description": "Subject, entity name, or tag to find connections for"},
