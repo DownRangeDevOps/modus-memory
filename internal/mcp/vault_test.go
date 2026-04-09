@@ -111,3 +111,49 @@ func TestToolDescriptions(t *testing.T) {
 		})
 	}
 }
+
+func TestResourceRegistration(t *testing.T) {
+	srv := newTestServer(t)
+
+	t.Run("registers memory resources", func(t *testing.T) {
+		expectedResources := []string{
+			"memory://status",
+			"memory://facts/summary",
+		}
+
+		assert.Len(t, srv.resources, len(expectedResources))
+
+		for _, uri := range expectedResources {
+			t.Run("registers "+uri, func(t *testing.T) {
+				_, ok := srv.resources[uri]
+				require.True(t, ok, "resource %q not registered", uri)
+
+				_, ok = srv.resHandlers[uri]
+				require.True(t, ok, "resource handler %q not registered", uri)
+			})
+		}
+	})
+}
+
+func TestResourceRead(t *testing.T) {
+	srv := newTestServer(t)
+
+	t.Run("memory://status returns vault status", func(t *testing.T) {
+		handler, ok := srv.resHandlers["memory://status"]
+		require.True(t, ok, "status resource handler not found")
+
+		result, err := handler()
+		require.NoError(t, err)
+		assert.Contains(t, result, "total_files")
+	})
+
+	t.Run("memory://facts/summary returns facts summary", func(t *testing.T) {
+		handler, ok := srv.resHandlers["memory://facts/summary"]
+		require.True(t, ok, "facts summary resource handler not found")
+
+		result, err := handler()
+		require.NoError(t, err)
+		// Should return JSON even if empty
+		assert.NotEmpty(t, result)
+	})
+}

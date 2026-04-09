@@ -36,4 +36,13 @@ func RegisterMemoryTools(srv *Server, v *vault.Vault) {
 			delete(srv.handlers, name)
 		}
 	}
+
+	// Register MCP resources for ambient context
+	srv.AddResource("memory://status", "Memory Status", "Vault statistics and memory fact counts", "text/plain", func() (string, error) {
+		return v.StatusJSON()
+	})
+
+	srv.AddResource("memory://facts/summary", "Memory Facts Summary", "Memory fact subjects grouped by count", "text/plain", func() (string, error) {
+		return v.StatusJSON()
+	})
 }
